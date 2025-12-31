@@ -1,65 +1,84 @@
-import Image from "next/image";
+// Simplified logic for your Booking Form component
+"use client";
+import { useState } from 'react';
+import { ROOMS } from '@/constants/rooms';
 
-export default function Home() {
+export default function BookingForm() {
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    roomType: ROOMS[0].name,
+    checkIn: '',
+    checkOut: ''
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    // 1. Save to our database
+    const res = await fetch('/api/inquiry', {
+      method: 'POST',
+      body: JSON.stringify(formData),
+    });
+
+    if (res.ok) {
+      // 2. Generate WhatsApp message
+      const message = `New Booking Inquiry from Website!
+---
+Name: ${formData.name}
+Room: ${formData.roomType}
+Dates: ${formData.checkIn} to ${formData.checkOut}
+Discount: 5% Direct Booking Applied
+---
+Is this available?`;
+
+      const whatsappUrl = `https://wa.me/2519XXXXXXXX?text=${encodeURIComponent(message)}`;
+      
+      // 3. Redirect to WhatsApp
+      window.location.href = whatsappUrl;
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-4 border rounded-lg">
+      <h2 className="text-xl font-bold">Book Directly & Save 5%</h2>
+      <input 
+        type="text" 
+        placeholder="Your Name" 
+        required 
+        className="p-2 border rounded"
+        onChange={(e) => setFormData({...formData, name: e.target.value})}
+      />
+      <input 
+        type="tel" 
+        placeholder="WhatsApp Number (with country code)" 
+        required 
+        className="p-2 border rounded"
+        onChange={(e) => setFormData({...formData, phone: e.target.value})}
+      />
+      <select 
+        className="p-2 border rounded"
+        onChange={(e) => setFormData({...formData, roomType: e.target.value})}
+      >
+        {ROOMS.map(room => <option key={room.id} value={room.name}>{room.name} - {room.price}$</option>)}
+      </select>
+      <div className="flex gap-2">
+        <input 
+          type="date" 
+          required 
+          className="p-2 border rounded w-1/2"
+          onChange={(e) => setFormData({...formData, checkIn: e.target.value})}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <input 
+          type="date" 
+          required 
+          className="p-2 border rounded w-1/2"
+          onChange={(e) => setFormData({...formData, checkOut: e.target.value})}
+        />
+      </div>
+      <button type="submit" className="bg-green-600 text-white p-3 rounded-font-bold">
+        Check Availability via WhatsApp
+      </button>
+    </form>
   );
 }
